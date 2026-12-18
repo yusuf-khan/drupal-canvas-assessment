@@ -84,6 +84,11 @@
   }
 }
 
+
+.sfa-event-hero .sfa-event-hero__actions--empty {
+  margin-top: 0;
+}
+
 .sfa-event-hero .sfa-event-hero__actions--mobile {
   display: none;
 }

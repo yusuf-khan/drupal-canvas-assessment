@@ -1,0 +1,17 @@
+_core:
+  default_config_hash: 6z1sYz5srcx9VUPR0wy1E4U8Z74ErrEBhRgcPGQSqgI
+endpoints:
+  -
+    id: local
+    label: 'Local DDEV'
+    endpoint: 'http://sfa-writer:8080/v1'
+    api_key: ''
+    models:
+      -
+        id: sfa-writer
+        label: 'Qwen 2.5 1.5B Instruct'
+        operation_types:
+          - chat
+        capabilities:
+          - chat_system_role
+        parameters: {  }

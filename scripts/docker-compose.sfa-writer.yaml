@@ -1,0 +1,11 @@
+services:
+  sfa-writer:
+    container_name: ddev-${DDEV_SITENAME}-sfa-writer
+    image: ghcr.io/ggml-org/llama.cpp:server@sha256:bb30a85b3f1963cb1b731c0dc989a6762a5e9cfbb19005796aa0ee9cd8e01ba1
+    command: ["-m", "/models/qwen.gguf", "--alias", "sfa-writer", "--host", "0.0.0.0", "--port", "8080", "-c", "4096", "-t", "4", "-np", "1", "--no-webui"]
+    volumes:
+      - ./sfa-models:/models:ro
+    labels:
+      com.ddev.site-name: ${DDEV_SITENAME}
+      com.ddev.approot: ${DDEV_APPROOT}
+    networks: [default]

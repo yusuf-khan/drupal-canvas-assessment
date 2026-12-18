@@ -1,0 +1,57 @@
+--- a/ai_ckeditor.module
++++ b/ai_ckeditor.module
+@@ -11,6 +11,22 @@
+ use Drupal\Core\Form\FormStateInterface;
+ use Drupal\ai_ckeditor\PreRender\PreRender;
+ use Drupal\Core\Hook\Attribute\LegacyHook;
++
++/**
++ * Implements hook_library_info_alter().
++ */
++function ai_ckeditor_library_info_alter(array &$libraries, string $extension): void {
++  if ($extension !== 'canvas' || !isset($libraries['canvas-ui']) || !\Drupal::config('canvas_full_html.settings')->get('enabled')) {
++    return;
++  }
++  $items = \Drupal::config('editor.editor.canvas_full_html')->get('settings.toolbar.items') ?? [];
++  if (in_array('aickeditor', $items, TRUE)) {
++    // The AI dialog depends on the core editor dialog library. Load
++    // core AJAX before Canvas extends its commands, avoiding duplicate assets
++    // being resolved after the code that uses Drupal.AjaxCommands.
++    array_unshift($libraries['canvas-ui']['dependencies'], 'core/drupal.ajax');
++  }
++}
+ 
+ /**
+  * Implements hook_element_info_alter().
+--- a/src/Plugin/CKEditor5Plugin/AiCKEditor.php
++++ b/src/Plugin/CKEditor5Plugin/AiCKEditor.php
+@@ -215,6 +215,9 @@
+       ->getGeneratedUrl();
+     $static_plugin_config['ai_ckeditor_ai']['dialogURL'] = $ai_ckeditor_dialog_url;
+ 
++    // React-mounted editors have no data-editor-active-text-format.
++    $static_plugin_config['ai_ckeditor_ai']['dialogSettings']['textFormat'] = $editor->id();
++
+     $config = $this->getConfiguration();
+ 
+     $static_plugin_config['ai_ckeditor_ai']['hasAccess'] = $this->currentUser->hasPermission('use ai ckeditor');
+--- a/js/ai_ckeditor.js
++++ b/js/ai_ckeditor.js
+@@ -55,6 +55,17 @@
+      *   An object containing form data to be passed to the plugin.
+      */
+     openDialog(url, saveCallback, dialogSettings, additionalData) {
++      // Use the configured format when the host editor has no Drupal
++      // textarea. The dialog form still validates format access server-side.
++      additionalData.editor_id ||= dialogSettings.textFormat;
++      if (document.querySelector('#canvas')) {
++        // Keep the prompt out of Canvas's React form conversion. Use the
++        // same Drupal-rendered dialog mode as Canvas's other editor tools.
++        const dialogUrl = new URL(url, document.baseURI);
++        dialogUrl.searchParams.set('use_admin_theme', '1');
++        url = dialogUrl.toString();
++        dialogSettings.useAdminTheme = true;
++      }
+       // Add a consistent dialog class.
+       const classes = dialogSettings.dialogClass
+         ? dialogSettings.dialogClass.split(' ')

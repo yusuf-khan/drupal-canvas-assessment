@@ -1,0 +1,8 @@
+field-assistant:
+  js:
+    js/field-assistant.js: {}
+  css:
+    component:
+      css/field-assistant.css: {}
+  dependencies:
+    - core/drupal

@@ -1,0 +1,13 @@
+uuid: 470c0be0-6933-4d66-ad64-ca0f04428cf6
+langcode: en
+status: true
+dependencies:
+  enforced:
+    module:
+      - ai_ckeditor
+_core:
+  default_config_hash: 0KwDGQRMyNT7AeR-GFe8Kk50kkj-AB4o-VRI8IhgVL0
+id: ai_ckeditor_complete
+label: 'AI CKEditor completion prompt'
+variables: {  }
+tokens: {  }

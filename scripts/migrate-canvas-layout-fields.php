@@ -2,7 +2,7 @@
 
 /**
  * @file
- * Migrates saved Canvas pages and autosaves to the simplified theme fields.
+ * Migrates saved Canvas pages and autosaves to the current fields and slots.
  *
  * Run with Drush php:script after rebuilding caches.
  */
@@ -14,16 +14,19 @@ use Drupal\Component\Utility\Html;
 
 $entity_types = \Drupal::entityTypeManager();
 $versions = $fields = [];
-foreach (['event-hero', 'audience-grid', 'audience-card', 'container', 'title', 'prose'] as $name) {
+foreach (['event-hero', 'audience-grid', 'audience-card', 'container', 'title', 'prose', 'action-link'] as $name) {
   $id = "sdc.sfa_theme.$name";
   $component = $entity_types->getStorage('component')->load($id);
   if (!$component?->status()) {
     throw new RuntimeException("Canvas component $id is unavailable. Rebuild caches before running this migration.");
   }
   $versions[$id] = $component->getActiveVersion();
+  if ($name === 'event-hero' && array_diff(['desktop_actions', 'mobile_actions'], array_keys($component->getSlotDefinitions()))) {
+    throw new RuntimeException('Rebuild caches to discover both Event hero button slots before migrating.');
+  }
   $fields[$id] = $component->getSettings()['prop_field_definitions'];
 }
-if (!isset($fields['sdc.sfa_theme.event-hero']['outline_label'])
+if (isset($fields['sdc.sfa_theme.event-hero']['outline_label'])
   || isset($fields['sdc.sfa_theme.audience-grid']['gap'])
   || isset($fields['sdc.sfa_theme.audience-card']['formatted_heading'])) {
   throw new RuntimeException('Rebuild caches to discover the simplified Canvas fields before migrating.');
@@ -46,24 +49,18 @@ $to_plain = static function (mixed $field, string $uuid): ?string {
   return trim(Html::decodeEntities(strip_tags($html)));
 };
 
-$section_component_ids = [];
-$migrate = static function (array $items) use ($versions, $fields, $read_inputs, $to_html, $to_plain, &$section_component_ids): array {
-  $slot_links = $remove = [];
-  foreach ($items as $item) {
-    if (in_array($item['slot'] ?? NULL, ['desktop_actions', 'mobile_actions'], TRUE)) {
-      $slot_links[$item['parent_uuid']][$item['slot']][] = $item;
-    }
-  }
-
+$section_component_ids = $button_ids = [];
+$migrate = static function (array $items) use ($versions, $fields, $read_inputs, $to_html, $to_plain, &$section_component_ids, &$button_ids): array {
   $updated = [];
   foreach ($items as $item) {
     $id = $item['component_id'];
     $uuid = $item['uuid'];
-    if (!isset($versions[$id]) || in_array($id, ['sdc.sfa_theme.title', 'sdc.sfa_theme.prose'], TRUE) || $item['component_version'] === $versions[$id]) {
+    if (!isset($versions[$id]) || in_array($id, ['sdc.sfa_theme.title', 'sdc.sfa_theme.prose', 'sdc.sfa_theme.action-link'], TRUE) || $item['component_version'] === $versions[$id]) {
       $updated[] = $item;
       continue;
     }
     $input = $before = $read_inputs($item);
+    $buttons = [];
 
     if ($id === 'sdc.sfa_theme.event-hero') {
       if (!empty($input['heading']) && empty($input['formatted_heading']['value'])) {
@@ -82,55 +79,30 @@ $migrate = static function (array $items) use ($versions, $fields, $read_inputs,
         $input['formatted_summary'] = $to_html($input['summary']);
       }
 
-      $links_by_slot = [];
-      foreach ($slot_links[$uuid] ?? [] as $slot => $children) {
-        if (count($children) > 2) {
-          throw new RuntimeException("Review the $slot links on Event hero $uuid. There is space for two links.");
+      // Keep existing children intact. Convert fixed fields (including the
+      // original primary/secondary names) into editable Button link children.
+      foreach (['outline' => 'secondary', 'filled' => 'primary'] as $style => $legacy) {
+        $label = $input[$style . '_label'] ?? $input[$legacy . '_label'] ?? '';
+        $url = $input[$style . '_url'] ?? $input[$legacy . '_url'] ?? [];
+        if (is_string($url)) {
+          $url = ['uri' => $url, 'options' => []];
         }
-        $buttons = [];
-        foreach ($children as $child) {
-          $link = $read_inputs($child);
-          if ($child['component_id'] !== 'sdc.sfa_theme.action-link'
-            || !is_string($link['label'] ?? NULL)
-            || trim($link['label']) === ''
-            || empty($link['url']['uri'])) {
-            throw new RuntimeException("Review the $slot links on Event hero $uuid. Each style can hold one complete label and URL.");
-          }
-          $buttons[] = $link;
-          $remove[$child['uuid']] = TRUE;
+        if ($label === '' && empty($url['uri'])) {
+          continue;
         }
-        $styles = ['outline', 'filled'];
-        $first = $buttons[0]['variant'] ?? 'text';
-        if (count($buttons) === 1) {
-          $styles = [$first === 'outline' ? 'outline' : 'filled'];
+        if (!is_string($label) || trim($label) === '' || empty($url['uri'])) {
+          throw new RuntimeException("Complete the $style link on Event hero $uuid before migrating.");
         }
-        else {
-          $second = $buttons[1]['variant'] ?? 'text';
-          if (($first === 'filled' && $second !== 'filled') || ($second === 'outline' && $first !== 'outline')) {
-            $styles = ['filled', 'outline'];
-          }
-        }
-        foreach ($buttons as $index => $button) {
-          $style = $styles[$index];
-          $links_by_slot[$slot][$style . '_label'] = $button['label'];
-          $links_by_slot[$slot][$style . '_url'] = $button['url'];
-        }
+        $values = ['label' => $label, 'url' => $url, 'variant' => $style];
+        $buttons[] = [
+          'uuid' => $button_ids[$uuid][$style] ??= \Drupal::service('uuid')->generate(),
+          'parent_uuid' => $uuid,
+          'slot' => 'desktop_actions',
+          'component_id' => 'sdc.sfa_theme.action-link',
+          'component_version' => $versions['sdc.sfa_theme.action-link'],
+          'inputs' => is_array($item['inputs']) ? $values : json_encode($values, JSON_THROW_ON_ERROR),
+        ];
       }
-
-      $desktop = $links_by_slot['desktop_actions'] ?? [];
-      $mobile = $links_by_slot['mobile_actions'] ?? [];
-      if ($desktop && $mobile && $desktop != $mobile) {
-        throw new RuntimeException("Review the different desktop and mobile links on Event hero $uuid before combining them.");
-      }
-      foreach (['secondary' => 'outline', 'primary' => 'filled'] as $legacy => $style) {
-        foreach (['_label', '_url'] as $suffix) {
-          if (isset($input[$legacy . $suffix]) && !isset($input[$style . $suffix])) {
-            $value = $input[$legacy . $suffix];
-            $input[$style . $suffix] = $suffix === '_url' && is_string($value) ? ['uri' => $value, 'options' => []] : $value;
-          }
-        }
-      }
-      $input = ($desktop ?: $mobile) + $input;
     }
     elseif ($id === 'sdc.sfa_theme.audience-grid') {
       // Preserve the group's authored introduction as standalone content.
@@ -172,8 +144,9 @@ $migrate = static function (array $items) use ($versions, $fields, $read_inputs,
     }
     $item['component_version'] = $versions[$id];
     $updated[] = $item;
+    array_push($updated, ...$buttons);
   }
-  return array_values(array_filter($updated, static fn (array $item): bool => !isset($remove[$item['uuid']])));
+  return $updated;
 };
 
 $pages = $entity_types->getStorage('canvas_page');

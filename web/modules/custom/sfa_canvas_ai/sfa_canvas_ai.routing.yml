@@ -1,0 +1,8 @@
+sfa_canvas_ai.generate:
+  path: '/sfa-canvas-ai/generate'
+  defaults:
+    _controller: '\Drupal\sfa_canvas_ai\Controller\GenerateController::generate'
+  methods: [POST]
+  requirements:
+    _permission: 'use ai ckeditor'
+    _csrf_request_header_token: 'TRUE'

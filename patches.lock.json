@@ -1,0 +1,17 @@
+{
+    "_hash": "6859cef248bee75c9cb3240bc06113690b8966fcc69b766ab1f3ecd4fcc6cbd6",
+    "patches": {
+        "drupal/ai_ckeditor": [
+            {
+                "package": "drupal/ai_ckeditor",
+                "description": "Load the Drupal dialog dependencies and pass the configured format in Canvas",
+                "url": "patches/ai-ckeditor-canvas.patch",
+                "sha256": "dc9365c5fee1075f149a5e4ec34295ef0d06d85e4375f1eed30b15b24e93c815",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            }
+        ]
+    }
+}

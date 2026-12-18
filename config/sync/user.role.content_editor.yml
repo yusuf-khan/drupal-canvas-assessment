@@ -14,6 +14,7 @@ dependencies:
     - node.type.page
     - workflows.workflow.basic_editorial
   module:
+    - ai_ckeditor
     - canvas
     - content_moderation
     - dashboard
@@ -66,6 +67,7 @@ permissions:
   - 'publish auto-saves'
   - 'revert all revisions'
   - 'schedule publishing of nodes'
+  - 'use ai ckeditor'
   - 'use basic_editorial transition create_new_draft'
   - 'use basic_editorial transition publish'
   - 'use basic_editorial transition unpublish'

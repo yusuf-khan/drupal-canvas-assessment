@@ -50,3 +50,8 @@ $RECYCLE.BIN/
 /web/sites/default/default.settings.php
 /web/sites/default/default.services.yml
 /.auth0-client-secret
+/.canvas-secrets/
+
+# Local Canvas writing model.
+/.ddev/sfa-models/
+/.ddev/docker-compose.sfa-writer.yaml

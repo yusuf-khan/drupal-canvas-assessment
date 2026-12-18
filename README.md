@@ -33,7 +33,7 @@ The recipe imports the published Winter FancyFaire page and media. Open `/winter
 
 1. Run `ddev drush user:login` and open the generated local sign-in link.
 2. Go to **Content → Pages → Winter FancyFaire → Edit**.
-3. In **Layers**, select **Event hero** to see the Outline and Filled link fields. Expand **Card group → Cards** to inspect or reorder its child cards.
+3. In **Layers**, expand **Event hero → Desktop buttons** to edit or reorder the Button links. Expand **Card group → Cards** to inspect or reorder its child cards.
 
 #### Set up a test editor
 
@@ -42,9 +42,37 @@ As the local administrator, create a new active user under **People → Add user
 #### Compose the design in Canvas
 
 1. Open **Content → Pages → Add Page** and set the title and an unused alias in **Page data**.
-2. In **Library → Components → Specialty Food**, add **Event hero** and **Card group**. Enter a label and URL for each hero link you want to show. Both links work across viewport sizes.
+2. In **Library → Components → Specialty Food**, add **Event hero** and **Card group**. Drag as many **Button link** components as needed into **Desktop buttons**. Set each label, URL, and style. Leave **Mobile buttons** empty to reuse these links on phones, or add a replacement set for widths up to 640px.
 3. Add four **Audience card** instances to the **Cards** slot. Configure the Maker, Buyer, Distributor, and Service Provider cards with photos and icons from the Media Library.
 4. In **Review changes**, select the new page and publish. Open its URL in a signed-out window.
+
+#### Generate and edit copy in Canvas
+
+The site uses [Drupal AI](https://www.drupal.org/project/ai), the standalone [AI CKEditor integration](https://www.drupal.org/project/ai_ckeditor), Key and Canvas Full HTML. The toolbar belongs to the dedicated `canvas_full_html` format at `/admin/config/content/formats/manage/canvas_full_html`. It works on formatted fields such as Event hero **Heading** and **Description**. Plain text inputs have no CKEditor toolbar; the custom `sfa_canvas_ai` module gives them an **AI** button instead.
+
+Single-line fields such as **Eyebrow**, **Venue** and inline HTML props show an **AI** button beside their label. Choose it, describe the copy, click **Generate**, edit the suggestion and choose **Use this text**. The field's current text is sent with the request, so "shorten this" works. Plain fields receive text without HTML. The button uses the `use ai ckeditor` permission and the model set for **Generate with AI** on Canvas Full HTML, or the default chat model when none is set.
+
+Run `./scripts/setup-writer.sh` from the project root to download and verify the [Qwen 2.5 1.5B Instruct model](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF) (about 1.1 GB) and start llama.cpp in DDEV. The script also pulls the server image. The [OpenAI Compatible provider](https://www.drupal.org/project/ai_provider_openai_compatible) connects to the local service at `http://sfa-writer:8080/v1` without a key. Subsequent DDEV starts reuse the local files.
+
+1. Select **Event hero** in **Layers**. In a rich-text field, place the cursor where copy should go or select text to replace.
+2. Choose **AI Assistant → Generate with AI**, enter a brief and click **Generate**. To rewrite selected text, choose **Modify with a prompt**, enter instructions and click **Modify text**.
+3. Review and edit **Response from AI**. Check names, dates and formatting before choosing **Save changes to editor**. Canvas saves a draft. Review and publish separately.
+
+![The AI Assistant menu in the hero heading toolbar](docs/canvas/ai-toolbar.png)
+
+[See an example of reviewing generated copy](docs/canvas/ai-review.png)
+
+The Content editor role has `use ai ckeditor` and its existing `use text format canvas_full_html` permission. Restrict this format to trusted editors.
+
+##### Use GPT-6.3 Astra in Canvas
+
+For hosted generation, start DDEV and run `./scripts/setup-openai.sh` in a local terminal from the project root. Enter a fresh [OpenAI project key](https://platform.openai.com/api-keys) at the hidden prompt. Keep keys out of chat, command arguments and Git. The script checks [model access](https://developers.openai.com/api/reference/resources/models/methods/retrieve/) before saving anything. The key needs model read access and the ability to create Chat Completions. The OpenAI provider also has moderation enabled.
+
+After verification, Drupal Key reads the key from `.canvas-secrets/openai.key` outside the web root. The script sets only **Generate with AI** and **Modify with a prompt** on Canvas Full HTML to `gpt-6.3-astra`. Reload Canvas to use the new settings. Submitted prompts and selected content go to OpenAI and API usage may incur charges. Model lookup alone does not verify billing or generation permissions.
+
+Run the command again to rotate a key or after importing the repository's local defaults. To switch back, select the default chat provider for both actions at `/admin/config/content/formats/manage/canvas_full_html`. The setup command leaves the site-wide default unchanged.
+
+**Compatibility.** Composer applies [a local patch](patches/ai-ckeditor-canvas.patch) to AI CKEditor 1.4.4. It loads Drupal AJAX before Canvas extends it, supplies the active editor format when React omits it and opens a Drupal-rendered dialog so Canvas preserves prompt input. Keep `patches.lock.json` with the patch. When upgrading, test both actions and reload a saved Canvas draft before removing the patch. For existing installations, run `ddev composer install`, review `ddev drush config:status`, import the intended configuration and rebuild caches.
 
 #### Optional Auth0 sign-in on the Canvas site
 
@@ -71,9 +99,9 @@ for the Post Login Action and test accounts.
 
 ### Component design
 
-The [Specialty Food theme](web/themes/custom/sfa_theme/components) defines the reusable Single Directory Components. Canvas slots let editors compose audience cards. The theme controls Card group spacing and responsive layout, and the hero uses separate label and URL fields for its Outline and Filled links. See the [component specifications](web/themes/custom/component-specs.md) for the editor fields and defaults.
+The [Specialty Food theme](web/themes/custom/sfa_theme/components) defines the reusable Single Directory Components. Canvas slots let editors compose audience cards and hero buttons. The theme controls spacing and responsive layout. See the [component specifications](web/themes/custom/component-specs.md) for the editor fields and defaults.
 
-For an existing local site, take a DDEV database snapshot, run `ddev drush cache:rebuild`, then `ddev drush php:script /var/www/html/scripts/migrate-canvas-layout-fields.php` before opening existing pages in Canvas. The migration preserves compatible links and moves authored Card group introductions into standalone components. It rolls back and reports any links or formatted card copy that need review.
+For an existing local site, take a DDEV database snapshot, run `ddev drush cache:rebuild`, then `ddev drush php:script /var/www/html/scripts/migrate-canvas-layout-fields.php` before opening existing pages in Canvas. The migration converts fixed hero links into Button link components and moves authored Card group introductions into standalone components. It rolls back and reports any links or formatted card copy that need review.
 
 ### Canvas validation results
 

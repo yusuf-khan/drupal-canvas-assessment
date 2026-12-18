@@ -1,0 +1,119 @@
+/* Trigger button, rendered by Canvas next to the field's form item. */
+:has(> .sfa-canvas-ai__trigger) {
+  position: relative;
+}
+
+.sfa-canvas-ai__trigger {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 1.25rem;
+  padding: 0 0.5rem;
+  cursor: pointer;
+  color: var(--accent-11, #0d74ce);
+  border: 1px solid var(--accent-7, #8ec8f6);
+  border-radius: 4px;
+  background: var(--accent-2, #f4faff);
+  font: 600 11px/1 var(--default-font-family, system-ui, sans-serif);
+}
+
+.sfa-canvas-ai__trigger:hover {
+  background: var(--accent-4, #d5efff);
+}
+
+.sfa-canvas-ai__trigger:focus-visible,
+.sfa-canvas-ai__button:focus-visible,
+.sfa-canvas-ai__textarea:focus-visible {
+  outline: 2px solid var(--focus-8, #0090ff);
+  outline-offset: 1px;
+}
+
+/* The assistant cannot write to a read-only prop, such as a linked one. */
+:has(:disabled) > .sfa-canvas-ai__trigger {
+  display: none;
+}
+
+/* Dialog. It lives on <body>, outside the Canvas theme's custom properties. */
+.sfa-canvas-ai {
+  box-sizing: border-box;
+  width: min(30rem, calc(100vw - 2rem));
+  padding: 1.25rem;
+  color: #1c2024;
+  border: 1px solid #d9d9e0;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 20%);
+  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.sfa-canvas-ai::backdrop {
+  background: rgb(0 0 0 / 40%);
+}
+
+.sfa-canvas-ai__title {
+  margin: 0 0 1rem;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.sfa-canvas-ai__label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+}
+
+.sfa-canvas-ai__textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.5rem;
+  resize: vertical;
+  color: inherit;
+  border: 1px solid #b9bbc6;
+  border-radius: 4px;
+  font: inherit;
+}
+
+.sfa-canvas-ai__help {
+  margin: 0.25rem 0 0.75rem;
+  color: #60646c;
+  font-size: 12px;
+}
+
+.sfa-canvas-ai__status {
+  min-height: 1.5em;
+  margin: 0.5rem 0;
+  color: #60646c;
+}
+
+.sfa-canvas-ai__status--error {
+  color: #c62a2f;
+}
+
+.sfa-canvas-ai__actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.sfa-canvas-ai__button {
+  padding: 0.4rem 0.9rem;
+  cursor: pointer;
+  color: inherit;
+  border: 1px solid #b9bbc6;
+  border-radius: 4px;
+  background: #fff;
+  font: inherit;
+  font-weight: 600;
+}
+
+.sfa-canvas-ai__button--primary {
+  color: #fff;
+  border-color: #0588f0;
+  background: #0588f0;
+}
+
+.sfa-canvas-ai__button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}

@@ -1,0 +1,12 @@
+uuid: dfedbf1b-5b28-47bc-8ca3-fb5c56e87b36
+langcode: en
+status: true
+dependencies: {  }
+id: ai_ckeditor_complete__sfa_canvas_copy
+label: 'Specialty Food website copy'
+type: ai_ckeditor_complete
+prompt: |
+
+  Write finished copy for the Specialty Food Association using only the facts in the brief. For headings, return one short line. For descriptions, return a concise paragraph. Omit commentary and explanations.
+
+  Brief:
