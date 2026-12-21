@@ -13,6 +13,8 @@ editor: ckeditor5
 settings:
   toolbar:
     items:
+      - aickeditor
+      - '|'
       - heading
       - bold
       - italic
@@ -30,6 +32,19 @@ settings:
       - removeFormat
       - sourceEditing
   plugins:
+    ai_ckeditor_ai:
+      dialog:
+        autoresize: 'min-width: 600px'
+        height: '750'
+        width: '900'
+        dialog_class: ai-ckeditor-modal
+      plugins:
+        ai_ckeditor_completion:
+          enabled: true
+          provider: ''
+        ai_ckeditor_modify_prompt:
+          enabled: true
+          provider: ''
     ckeditor5_alignment:
       enabled_alignments:
         - center

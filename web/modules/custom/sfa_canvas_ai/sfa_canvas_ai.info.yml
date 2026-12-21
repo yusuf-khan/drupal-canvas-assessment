@@ -1,6 +1,6 @@
 name: SFA Canvas AI field assistant
 type: module
-description: Adds an AI Assistant button to plain text and inline HTML fields in the Canvas component form.
+description: Adds an AI Assistant button to text fields without a rich-text editor, in entity forms and the Canvas component form.
 package: Custom
 core_version_requirement: ^11.1
 dependencies:

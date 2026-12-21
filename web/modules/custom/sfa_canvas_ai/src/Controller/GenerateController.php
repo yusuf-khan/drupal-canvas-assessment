@@ -16,7 +16,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Generates copy for a single Canvas text field.
+ * Generates copy for a single text field.
  */
 final class GenerateController extends ControllerBase {
 
@@ -49,15 +49,18 @@ final class GenerateController extends ControllerBase {
       return $this->error($this->t('Describe what you want first.'), 400);
     }
     $inline = ($data['mode'] ?? NULL) === 'inline';
+    $multiline = ($data['multiline'] ?? NULL) === TRUE;
     $max_length = is_int($data['max_length'] ?? NULL) && $data['max_length'] > 0 ? $data['max_length'] : NULL;
 
-    $system = 'You write copy for one text field of a website component. Reply with the field text only, on a single line, with no labels, quotation marks, Markdown or commentary. '
+    $system = 'You write copy for one text field of a website. Reply with the field text only, '
+      . ($multiline ? '' : 'on a single line, ')
+      . 'with no labels, quotation marks, Markdown or commentary. '
       . ($inline ? 'You may use only these HTML tags: <strong>, <em>, <u> and <a href>.' : 'Reply in plain text without any HTML.');
     if ($max_length) {
       $system .= " Keep the reply under $max_length characters.";
     }
     $prompt = implode("\n", array_filter([
-      self::line('Component', self::text($data, 'component')),
+      self::line('Used in', self::text($data, 'context')),
       self::line('Field', self::text($data, 'label')),
       self::line('Current text', self::text($data, 'current')),
       self::line('Request', $instruction),
@@ -71,7 +74,7 @@ final class GenerateController extends ControllerBase {
       [$provider, $model_id] = $model;
       $input = new ChatInput([new ChatMessage('user', $prompt)]);
       $input->setSystemPrompt($system);
-      $text = self::clean($provider->chat($input, $model_id, ['sfa_canvas_ai'])->getNormalized()->getText(), $inline);
+      $text = self::clean($provider->chat($input, $model_id, ['sfa_canvas_ai'])->getNormalized()->getText(), $inline, $multiline);
     }
     catch (\Exception $e) {
       $this->getLogger('sfa_canvas_ai')->error($e->getMessage());
@@ -87,11 +90,21 @@ final class GenerateController extends ControllerBase {
   /**
    * Reduces a model reply to text that is safe to place in the field.
    */
-  public static function clean(string $text, bool $inline): string {
+  public static function clean(string $text, bool $inline, bool $multiline = FALSE): string {
     // Small models often wrap the reply in a code fence or quotation marks.
     $text = preg_replace('/^\s*```[a-z]*\s*|\s*```\s*$/i', '', $text) ?? $text;
+    if ($multiline) {
+      // Keep the line breaks of any block markup that is about to be removed.
+      $text = preg_replace('~<br\s*/?>|</(p|li|div|h[1-6])>~i', "\n", $text) ?? $text;
+    }
     $text = $inline ? Xss::filter($text, self::INLINE_TAGS) : Html::decodeEntities(strip_tags($text));
-    $text = trim(preg_replace('/\s+/u', ' ', $text) ?? $text);
+    if ($multiline) {
+      $text = preg_replace(['/\R/u', '/[^\S\n]+/u', '/ ?\n ?/', '/\n{3,}/'], ["\n", ' ', "\n", "\n\n"], $text) ?? $text;
+    }
+    else {
+      $text = preg_replace('/\s+/u', ' ', $text) ?? $text;
+    }
+    $text = trim($text);
     return preg_replace('/^["“]([^"“”]+)["”]$/u', '$1', $text) ?? $text;
   }
 

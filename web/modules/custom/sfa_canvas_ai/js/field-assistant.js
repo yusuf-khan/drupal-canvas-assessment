@@ -1,9 +1,10 @@
 /**
  * @file
- * AI Assistant for single-line text fields in the Canvas component form.
+ * AI Assistant for text fields without a rich-text editor.
  *
- * Canvas renders the trigger buttons, so this only handles their clicks and
- * shows one shared dialog outside the React tree.
+ * Drupal renders the trigger buttons, in entity forms and in the Canvas
+ * component form. This only handles their clicks and shows one shared dialog,
+ * which in Canvas sits outside the React tree.
  */
 
 ((Drupal) => {
@@ -23,12 +24,12 @@
     return element;
   }
 
-  function makeTextarea(id, labelText) {
+  function makeTextarea(id, labelText, rows) {
     const label = make('label', 'sfa-canvas-ai__label', labelText);
     label.htmlFor = id;
     const textarea = make('textarea', 'sfa-canvas-ai__textarea');
     textarea.id = id;
-    textarea.rows = 3;
+    textarea.rows = rows;
     return { label, textarea };
   }
 
@@ -38,16 +39,37 @@
     return button;
   }
 
+  // Mirrors the layout and wording of the AI CKEditor "Generate with AI"
+  // dialog, with a plain textarea where that dialog has an editor.
   function buildUi() {
     const dialog = make('dialog', 'sfa-canvas-ai');
-    const title = make('h2', 'sfa-canvas-ai__title');
+
+    const header = make('div', 'sfa-canvas-ai__header');
+    const title = make(
+      'h2',
+      'sfa-canvas-ai__title',
+      Drupal.t('AI Assistant - Generate with AI'),
+    );
     title.id = 'sfa-canvas-ai-title';
     dialog.setAttribute('aria-labelledby', title.id);
+    const close = make('button', 'sfa-canvas-ai__close', '×');
+    close.type = 'button';
+    close.setAttribute('aria-label', Drupal.t('Close'));
+    header.append(title, close);
 
+    const body = make('div', 'sfa-canvas-ai__body');
+    const intro = make(
+      'p',
+      'sfa-canvas-ai__intro',
+      Drupal.t('Get ideas and text completion assistance from AI.'),
+    );
     const instruction = makeTextarea(
       'sfa-canvas-ai-instruction',
-      Drupal.t('What should this field say?'),
+      Drupal.t('What would you like to ask or get ideas for?'),
+      5,
     );
+    instruction.label.classList.add('sfa-canvas-ai__label--required');
+    instruction.textarea.required = true;
     const help = make(
       'p',
       'sfa-canvas-ai__help',
@@ -55,55 +77,53 @@
         'The current text is sent with your request, so you can also ask to shorten or rephrase it.',
       ),
     );
+    const generateRow = make('div', 'sfa-canvas-ai__generate');
+    const status = make('p', 'sfa-canvas-ai__status');
+    status.setAttribute('role', 'status');
     const generate = makeButton(
       'sfa-canvas-ai__button--primary',
       Drupal.t('Generate'),
     );
-    const status = make('p', 'sfa-canvas-ai__status');
-    status.setAttribute('role', 'status');
-
-    const result = make('div', 'sfa-canvas-ai__result');
-    result.hidden = true;
+    generateRow.append(status, generate);
     const suggestion = makeTextarea(
       'sfa-canvas-ai-suggestion',
-      Drupal.t('Suggestion'),
+      Drupal.t('Response from AI'),
+      4,
     );
-    result.append(suggestion.label, suggestion.textarea);
-
-    const actions = make('div', 'sfa-canvas-ai__actions');
-    const apply = makeButton(
-      'sfa-canvas-ai__button--primary',
-      Drupal.t('Use this text'),
-    );
-    const cancel = makeButton('', Drupal.t('Cancel'));
-    actions.append(apply, cancel);
-
-    dialog.append(
-      title,
+    body.append(
+      intro,
       instruction.label,
       instruction.textarea,
       help,
-      generate,
-      status,
-      result,
-      actions,
+      generateRow,
+      suggestion.label,
+      suggestion.textarea,
     );
+
+    const footer = make('div', 'sfa-canvas-ai__footer');
+    const apply = makeButton('', '');
+    footer.append(apply);
+
+    dialog.append(header, body, footer);
     document.body.append(dialog);
 
     ui = {
       dialog,
-      title,
       instruction: instruction.textarea,
       generate,
       status,
-      result,
       suggestion: suggestion.textarea,
       apply,
     };
     generate.addEventListener('click', onGenerate);
     apply.addEventListener('click', onApply);
-    cancel.addEventListener('click', () => dialog.close());
+    close.addEventListener('click', () => dialog.close());
+    suggestion.textarea.addEventListener('input', updateApply);
     dialog.addEventListener('close', () => request?.abort());
+  }
+
+  function updateApply() {
+    ui.apply.disabled = !ui.suggestion.value.trim();
   }
 
   // The form may be re-rendered while the dialog is open, so look the field up
@@ -141,11 +161,12 @@
     if (!ui) {
       buildUi();
     }
-    ui.title.textContent = `${Drupal.t('AI Assistant')}: ${active.sfaCanvasAiLabel}`;
+    ui.apply.textContent = Drupal.t('Save changes to !label', {
+      '!label': active.sfaCanvasAiLabel,
+    });
     ui.instruction.value = '';
     ui.suggestion.value = '';
-    ui.result.hidden = true;
-    ui.apply.disabled = true;
+    updateApply();
     ui.generate.disabled = false;
     setStatus('');
     ui.dialog.showModal();
@@ -176,8 +197,9 @@
           instruction,
           current: field.value,
           mode: active.sfaCanvasAiMode,
+          multiline: field.tagName === 'TEXTAREA',
           label: active.sfaCanvasAiLabel,
-          component: active.sfaCanvasAiComponent,
+          context: active.sfaCanvasAiContext,
           max_length: field.maxLength > 0 ? field.maxLength : null,
         }),
       });
@@ -189,9 +211,8 @@
         );
       }
       ui.suggestion.value = data.text;
-      ui.result.hidden = false;
-      ui.apply.disabled = false;
-      setStatus(Drupal.t('Review the suggestion before using it.'));
+      updateApply();
+      setStatus(Drupal.t('Review the response before saving it.'));
       ui.suggestion.focus();
     } catch (error) {
       if (error.name !== 'AbortError') {
@@ -218,12 +239,22 @@
       );
       return;
     }
-    // Canvas intercepts this setter and treats the change as typed input, so
-    // the preview, auto-save and undo history all follow.
-    // @see canvas/ui/src/components/form/components/formChangeUtils.ts
-    field.value = text;
+    setFieldValue(field, text);
     ui.dialog.close();
     field.focus();
+  }
+
+  // Writes the text the way typing would. The prototype's setter bypasses the
+  // value tracking React adds to Canvas's inputs, so the events below reach
+  // its change handlers (preview, auto-save, undo). Outside Canvas the same
+  // events keep Drupal behaviors such as form states and autosave in sync.
+  function setFieldValue(field, text) {
+    Object.getOwnPropertyDescriptor(
+      Object.getPrototypeOf(field),
+      'value',
+    ).set.call(field, text);
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    field.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
   document.addEventListener('click', (event) => {

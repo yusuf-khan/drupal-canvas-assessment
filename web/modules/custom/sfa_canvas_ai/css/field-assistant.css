@@ -1,4 +1,5 @@
-/* Trigger button, rendered by Canvas next to the field's form item. */
+/* Trigger button, a sibling of the field's form item. It sits on the label's
+   line, at the right edge of the field. */
 :has(> .sfa-canvas-ai__trigger) {
   position: relative;
 }
@@ -23,94 +24,186 @@
 
 .sfa-canvas-ai__trigger:focus-visible,
 .sfa-canvas-ai__button:focus-visible,
-.sfa-canvas-ai__textarea:focus-visible {
+.sfa-canvas-ai__close:focus-visible {
   outline: 2px solid var(--focus-8, #0090ff);
   outline-offset: 1px;
 }
 
-/* The assistant cannot write to a read-only prop, such as a linked one. */
+/* Rows of a multiple-value field have no visible label to sit beside. */
+td > .sfa-canvas-ai__trigger {
+  position: static;
+  margin-top: 0.25rem;
+}
+
+/* The assistant cannot write to a read-only field, such as a linked prop. */
 :has(:disabled) > .sfa-canvas-ai__trigger {
   display: none;
 }
 
-/* Dialog. It lives on <body>, outside the Canvas theme's custom properties. */
+/* Dialog. It lives on <body>, outside the Canvas theme's custom properties, so
+   the values below are those of the AI CKEditor dialog it mirrors. */
 .sfa-canvas-ai {
   box-sizing: border-box;
-  width: min(30rem, calc(100vw - 2rem));
-  padding: 1.25rem;
-  color: #1c2024;
-  border: 1px solid #d9d9e0;
+  flex-direction: column;
+  width: min(900px, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  padding: 0;
+  color: #222330;
+  border: 0;
   border-radius: 8px;
   background: #fff;
-  box-shadow: 0 12px 32px rgb(0 0 0 / 20%);
-  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  box-shadow:
+    0 1px 2px rgb(20 45 82 / 2%),
+    0 3px 4px rgb(20 45 82 / 3%),
+    0 5px 8px rgb(20 45 82 / 4%),
+    0 16px 32px rgb(20 45 82 / 12%);
+  font: 16px/1.5 Ginter, Inter, "Helvetica Neue", BlinkMacSystemFont, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Only when open, so the closed dialog keeps the browser's display: none. */
+.sfa-canvas-ai[open] {
+  display: flex;
 }
 
 .sfa-canvas-ai::backdrop {
-  background: rgb(0 0 0 / 40%);
+  background: rgb(237 239 245 / 90%);
+}
+
+.sfa-canvas-ai__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+  color: #fff;
+  background: #1b1b1d;
 }
 
 .sfa-canvas-ai__title {
-  margin: 0 0 1rem;
-  font-size: 16px;
-  font-weight: 600;
+  margin: 0;
+  font-size: 1.424rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.sfa-canvas-ai__close {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  cursor: pointer;
+  color: #d4d4d8;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.sfa-canvas-ai__close:hover {
+  color: #fff;
+  background: rgb(255 255 255 / 15%);
+}
+
+.sfa-canvas-ai__body {
+  overflow-y: auto;
+  padding: 16px 36px 8px 24px;
+}
+
+.sfa-canvas-ai__intro {
+  margin: 16px 0;
 }
 
 .sfa-canvas-ai__label {
   display: block;
-  margin-bottom: 0.25rem;
-  font-weight: 600;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 525;
+  line-height: 18px;
+}
+
+.sfa-canvas-ai__label--required::after {
+  margin-left: 2px;
+  content: "*";
+  color: #cc3d3d;
 }
 
 .sfa-canvas-ai__textarea {
   display: block;
   box-sizing: border-box;
   width: 100%;
-  padding: 0.5rem;
+  padding: 10px 15px;
   resize: vertical;
   color: inherit;
-  border: 1px solid #b9bbc6;
-  border-radius: 4px;
+  border: 1px solid #8e929c;
+  border-radius: 8px;
+  background: #fff;
   font: inherit;
+}
+
+.sfa-canvas-ai__textarea:focus {
+  outline: 0;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 20%),
+    0 0 0 4px rgb(0 125 250 / 60%);
 }
 
 .sfa-canvas-ai__help {
-  margin: 0.25rem 0 0.75rem;
-  color: #60646c;
-  font-size: 12px;
+  margin: 8px 0 0;
+  color: #5d5f6b;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.sfa-canvas-ai__generate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 16px 12px 16px 0;
 }
 
 .sfa-canvas-ai__status {
-  min-height: 1.5em;
-  margin: 0.5rem 0;
-  color: #60646c;
+  margin: 0;
+  color: #5d5f6b;
+  font-size: 14px;
 }
 
 .sfa-canvas-ai__status--error {
-  color: #c62a2f;
+  color: #cc3d3d;
 }
 
-.sfa-canvas-ai__actions {
+.sfa-canvas-ai__footer {
   display: flex;
-  gap: 0.5rem;
-  margin-top: 1rem;
+  justify-content: flex-end;
+  margin-top: 8px;
+  padding: 28px 48px 28px 24px;
+  border-top: 1px solid #e3e5ec;
+  background: #f8fafe;
 }
 
 .sfa-canvas-ai__button {
-  padding: 0.4rem 0.9rem;
+  flex: none;
+  padding: 10px 16px;
   cursor: pointer;
-  color: inherit;
-  border: 1px solid #b9bbc6;
-  border-radius: 4px;
-  background: #fff;
+  color: #0550e6;
+  border: 0.1rem solid #0550e6;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: 0 1px 2px rgb(5 80 230 / 15%);
   font: inherit;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 525;
+  line-height: 16px;
 }
 
-.sfa-canvas-ai__button--primary {
+.sfa-canvas-ai__button--primary,
+.sfa-canvas-ai__button:hover:not(:disabled) {
   color: #fff;
-  border-color: #0588f0;
-  background: #0588f0;
+  background: #0550e6;
+}
+
+.sfa-canvas-ai__button--primary:hover:not(:disabled) {
+  border-color: #0444c4;
+  background: #0444c4;
 }
 
 .sfa-canvas-ai__button:disabled {
